@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#111318" media="(prefers-color-scheme:dark)">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111318);--ink:light-dark(#15171c,#f1f2f5);--sua:light-dark(#5c616d,#a3a9b6);--cam:light-dark(#f2f3f6,#1d2027);--lin:light-dark(#dfe2e8,#323741);--per:light-dark(#2546d2,#8ea2ff);--hak:light-dark(#b83a12,#ff9a73);--sob:light-dark(#fff,#111318);--ac:var(--per)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{margin:0;padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2}
@@ -54,6 +55,23 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);margin-top:4px}nav button{c
 details{border-bottom:1px solid var(--lin)}summary{padding:12px 0;font-weight:600;cursor:pointer}
 .ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 8px}.ed button{color:var(--ac);font-weight:600}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.oculto{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.mes{margin-bottom:12px}.mes b{font-size:21px}.mes b:first-letter{text-transform:uppercase}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--cam);padding:5px;border-radius:18px}
+.tabs button{text-align:center;padding:9px 6px;border-radius:14px;line-height:1.25}.tabs span{display:block;font-size:15px;color:var(--sua)}.tabs b{font-size:clamp(16px,4.8vw,20px)}
+.tabs [aria-pressed=true]{background:var(--bg);box-shadow:0 1px 5px #0002}.tabs [aria-pressed=true] span{color:var(--ac);font-weight:700}
+.panel{display:none}.panel.act{display:block}.panel h2{margin:30px 0 10px}
+.tapa{background:light-dark(#2546d2,#2a3f9e);color:#fff;border-radius:22px;padding:20px 22px;margin-top:14px}.hak .tapa{background:light-dark(#b83a12,#8c3114)}.tapa .total{margin:4px 0 6px}
+.cuentas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}.cuentas div{background:var(--cam);border-radius:18px;padding:13px 16px}.cuentas span{display:block;font-size:15px;color:var(--sua)}.cuentas b{font-size:20px;overflow-wrap:anywhere}
+.nota{margin-top:12px}.vacio{background:var(--cam);border-radius:18px;padding:26px 18px;text-align:center;color:var(--sua);margin-top:14px}
+.dona{display:block;width:190px;margin:6px auto 14px;transform:rotate(-90deg)}.dona circle{fill:none;stroke-width:26}.dona .riel{stroke:var(--cam)}
+.cat summary{display:flex;gap:12px;padding:13px 0;list-style:none;font-weight:400}.cat summary::-webkit-details-marker{display:none}.cat summary::after{content:"";flex:none;width:9px;height:9px;margin:7px 5px 0 0;border:solid var(--sua);border-width:0 2px 2px 0;transform:rotate(45deg)}.cat[open] summary::after{transform:rotate(225deg);margin-top:12px}
+.pt{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px}.cn{flex:1}.cn b{font-size:18px}.cn small{display:block;color:var(--sua);font-size:15px}
+.cat i,.evo i{display:block;height:8px;border-radius:4px;background:var(--cam);margin-top:7px}.cat u,.evo u{display:block;height:100%;border-radius:4px;min-width:4px;background:var(--ac)}
+.cat>p{padding:5px 0 5px 26px}.cat>.link{margin-left:22px}.evo{padding:7px 0}.evo span:first-letter{text-transform:uppercase}
+.gran{border-radius:18px;box-shadow:0 3px 12px color-mix(in srgb,var(--ac) 28%,transparent)}.chips button{border-radius:14px}
+@media(max-width:480px){.cuentas{grid-template-columns:repeat(2,minmax(0,1fr))}.cuentas div:nth-child(3){grid-column:1/-1}}
+@media(min-width:900px){main{max-width:1000px}.tabs{display:none}.paneles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}.panel{display:block}}
 </style></head><body>
 <div id="prueba" role="status" hidden></div>
 <main id="vista"></main>

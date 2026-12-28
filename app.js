@@ -15,7 +15,7 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 const NOM = { personal: 'Personal', hakora: 'Hakora' }, MEDIOS = ['Efectivo', 'Mercado Pago'];
 
 const D = Guardado.leer() || { movs: [], cfg: configInicial() };
-let vista = 'inicio', mes = hoy().slice(0, 7), F = null, filtro = { q: '', s: '', c: '' };
+let abiertas = new Set(), vista = 'inicio', mes = hoy().slice(0, 7), F = null, filtro = { q: '', s: '', c: '' };
 const guardar = () => Guardado.escribir(D);
 
 /* ---------- categorías ---------- */
@@ -94,19 +94,31 @@ function lista(l) {
   return h;
 }
 const selMes = () => `<div class="fila entre mes"><button data-a="mes" data-n="-1" aria-label="Mes anterior">‹</button><b>${mesLindo(mes)}</b><button data-a="mes" data-n="1" aria-label="Mes siguiente">›</button></div>`;
+const COL = { personal: ['#2546d2', '#12a594', '#f2a20c', '#dc4a7d', '#7c52d9', '#3c9ce0'], hakora: ['#c8461a', '#e6a817', '#2f8f62', '#a13d72', '#5566cc', '#8d6e3f'] }, GRIS = '#9aa1ae';
+let sec = 'personal';
+const gastosDe = (ym, s) => delMes(ym).filter(m => m.t === 'gasto' && m.s === s && !esAhorro(m));
+function dona(partes, tot) {
+  const R = 58, C = 2 * Math.PI * R; let a = 0;
+  return `<svg class="dona" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="${R}" class="riel"/>${partes.map(x => { const l = x.v / tot * C, g = partes.length > 1 ? Math.min(3, l / 2) : 0, h = `<circle cx="75" cy="75" r="${R}" stroke="${x.col}" stroke-dasharray="${(l - g).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-a).toFixed(2)}"/>`; a += l; return h }).join('')}</svg>`;
+}
+function panel(s) {
+  const g = gastosDe(mes, s), tot = suma(g), l = delMes(mes), ing = s === 'personal' ? suma(l.filter(m => m.t === 'ingreso')) : 0, ah = suma(l.filter(m => m.s === s && esAhorro(m)));
+  const ant = corre(mes, -1), curso = mes === hoy().slice(0, 7), dia = hoy().slice(8), ga = suma(gastosDe(ant, s).filter(m => !curso || m.f.slice(8) <= dia)), dif = tot - ga;
+  const por = {}; for (const m of g) (por[m.c] ||= { id: m.c, n: nombres(m)[0], l: [] }).l.push(m);
+  const cs = Object.values(por).map(x => ({ ...x, v: suma(x.l) })).sort((a, b) => b.v - a.v).map((x, i) => ({ ...x, col: COL[s][i] || GRIS }));
+  const queda = Math.round((ing - tot - ah) * 100) / 100, pct = v => { const p = v / tot * 100; return p < 1 ? 'menos de 1%' : Math.round(p) + '%' };
+  const subs = c => { const o = {}; for (const m of c.l) { const n = nombres(m)[1] || 'Sin subcategoría'; (o[n] ||= []).push(m) } return Object.entries(o).map(([n, x]) => [n, suma(x)]).sort((a, b) => b[1] - a[1]) };
+  const evo = [...Array(6)].map((_, i) => corre(mes, i - 5)).map(ym => ({ ym, v: suma(gastosDe(ym, s)) })).filter(x => x.v), mx = Math.max(...evo.map(x => x.v), 1);
+  return `<div class="panel ${s === 'hakora' ? 'hak' : ''} ${sec === s ? 'act' : ''}">
+  <div class="tapa"><p>Gastos ${s === 'hakora' ? 'de Hakora' : 'personales'}</p><p class="total">${plata(tot)}</p>${ga ? `<p>${plata(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'} que en ${MESES[+ant.slice(5) - 1]}${curso ? ' a esta altura' : ''}</p>` : ''}</div>
+  ${s === 'personal' ? `<div class="cuentas"><div><span>Ingresos</span><b>${plata(ing)}</b></div>${ah ? `<div><span>Ahorro</span><b>${plata(ah)}</b></div>` : ''}<div><span>${queda < 0 && ing ? 'Te pasaste por' : 'Te queda'}</span><b>${ing ? plata(Math.abs(queda)) : '–'}</b></div></div>${ing ? '' : '<button class="link chico" data-a="ingreso">Cargar un ingreso para ver cuánto te queda</button>'}` : '<p class="sua chico nota">Los ingresos de Hakora van a aparecer acá cuando conectemos las ventas.</p>'}
+  ${cs.length ? `<h2>Por categoría</h2>${dona(cs, tot)}${cs.map(c => `<details class="cat" data-k="i${c.id}" ${abiertas.has('i' + c.id) ? 'open' : ''}><summary><span class="pt" style="background:${c.col}"></span><span class="cn">${esc(c.n)}: <b>${plata(c.v)}</b><small>${pct(c.v)} de tus gastos</small><i><u style="width:${c.v / cs[0].v * 100}%;background:${c.col}"></u></i></span></summary>${subs(c).map(([n, v]) => `<p>${esc(n)}: <b>${plata(v)}</b></p>`).join('')}<button class="link chico" data-a="versec" data-s="${s}" data-n="${esc(c.n)}">Ver movimientos</button></details>`).join('')}` : `<p class="vacio">Todavía no hay gastos ${s === 'hakora' ? 'de Hakora' : 'personales'} en ${MESES[+mes.slice(5) - 1]}.</p>`}
+  ${evo.length > 1 ? `<h2>Mes a mes</h2>${evo.map(x => `<div class="evo"><span>${MESES[+x.ym.slice(5) - 1]}: <b>${plata(x.v)}</b></span><i><u style="width:${x.v / mx * 100}%"></u></i></div>`).join('')}` : ''}</div>`;
+}
 function inicio() {
-  const l = delMes(mes), g = l.filter(m => m.t === 'gasto' && !esAhorro(m)), tot = suma(g), ing = suma(l.filter(m => m.t === 'ingreso')), ah = suma(l.filter(esAhorro));
-  const ant = corre(mes, -1), enCurso = mes === hoy().slice(0, 7), dia = hoy().slice(8);
-  const ga = suma(delMes(ant).filter(m => m.t === 'gasto' && !esAhorro(m) && (!enCurso || m.f.slice(8) <= dia))), dif = tot - ga;
-  const por = {}; for (const m of g) { const k = m.s + m.c; (por[k] ||= { s: m.s, n: nombres(m)[0], l: [] }).l.push(m) }
-  const top = Object.values(por).map(x => ({ ...x, v: suma(x.l) })).sort((a, b) => b.v - a.v).slice(0, 5);
-  const sec = s => `<button class="${s === 'hakora' ? 'hak' : ''}" data-a="versec" data-s="${s}"><span>${NOM[s]}</span><b>${plata(suma(g.filter(m => m.s === s)))}</b></button>`;
-  return selMes() + `<h1 class="chico sua" style="margin-top:18px;font-weight:400">Total gastado</h1><p class="total">${plata(tot)}</p>
-  ${ga ? `<p class="sua">${plata(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'} que en ${MESES[+ant.slice(5) - 1]}${enCurso ? ' a esta altura' : ''}</p>` : ''}
-  <div class="secs">${sec('personal')}${sec('hakora')}</div>
-  ${ing ? `<p class="dato">Ingresos: <b>${plata(ing)}</b></p>` : ''}${ah ? `<p class="dato">Ahorro: <b>${plata(ah)}</b> <span class="sua chico">(no suma como gasto)</span></p>` : ''}
-  ${top.length ? `<section><h2>En qué gastaste más</h2>${top.map(x => `<div class="barra ${x.s === 'hakora' ? 'hak' : ''}">${esc(x.n)}${x.s === 'hakora' ? ' (Hakora)' : ''}: <b>${plata(x.v)}</b><i style="width:${x.v / top[0].v * 100}%"></i></div>`).join('')}</section>` : ''}
-  <section><h2>Últimos movimientos</h2>${l.length ? lista([...l].sort((a, b) => b.cr - a.cr).slice(0, 6)) : '<p class="sua" style="margin-top:8px">Todavía no cargaste nada en este mes. Tocá “+ Agregar gasto” para empezar.</p>'}</section>`;
+  const tab = s => `<button class="${s === 'hakora' ? 'hak' : ''}" data-a="vsec" data-s="${s}" aria-pressed="${sec === s}"><span>${NOM[s]}</span><b>${plata(suma(gastosDe(mes, s)))}</b></button>`, l = delMes(mes);
+  return selMes() + `<h1 class="oculto">Resumen del mes</h1><div class="tabs">${tab('personal')}${tab('hakora')}</div><div class="paneles">${panel('personal')}${panel('hakora')}</div>
+  ${l.length ? `<section><h2>Últimos movimientos</h2>${lista([...l].sort((a, b) => b.cr - a.cr).slice(0, 5))}<button class="link" data-a="ir" data-v="movimientos">Ver todos</button></section>` : ''}`;
 }
 function resultados() {
   const q = plano(filtro.q);
@@ -120,7 +132,6 @@ function movimientos() {
   <div class="campo"><input class="txt" id="buscar" placeholder="Buscar" aria-label="Buscar" value="${esc(filtro.q)}"></div>
   <div style="margin-top:8px"><select id="fcat" aria-label="Categoría"><option value="">Todas las categorías</option>${cs.map(c => `<option ${c === filtro.c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div id="res" style="margin-top:12px">${resultados()}</div>`;
 }
-let abiertas = new Set();
 function categorias() {
   const g = x => `<section class="${x === 'hakora' ? 'hak' : ''}"><h2>${x === 'ingresos' ? 'Ingresos' : NOM[x]}</h2>${D.cfg[x].map(c => `<details data-k="${c.id}" ${abiertas.has(c.id) ? 'open' : ''}><summary>${esc(c.n)}${c.h ? ' <span class="sua chico">(oculta)</span>' : ''}</summary>
     ${linea(x, c)}${x === 'ingresos' ? '' : `<p class="rot chico" style="margin-top:12px">Subcategorías</p>${c.subs.map(s => linea(x, c, s)).join('')}<button class="link" data-a="addsub" data-g="${x}" data-c="${c.id}">+ Subcategoría</button>`}</details>`).join('')}
@@ -208,9 +219,9 @@ function toast(txt, des) { clearTimeout(tt); deshace = des; $('#toast').innerHTM
 
 /* ---------- acciones ---------- */
 const A = {
-  nuevo() { const b = Guardado.borrador(); if (b && b.dia === hoy() && (b.m || b.d)) { abrir(b); toast('Recuperé lo que estabas cargando') } else abrir() },
+  nuevo() { const b = Guardado.borrador(); if (b && b.dia === hoy() && (b.m || b.d)) { abrir(b); toast('Recuperé lo que estabas cargando') } else abrir({ s: sec }) },
   cerrar, ir(b) { vista = b.dataset.v; pinta(); scrollTo(0, 0) }, mes(b) { mes = corre(mes, +b.dataset.n); filtro.c = ''; pinta() },
-  versec(b) { vista = 'movimientos'; filtro = { q: '', s: b.dataset.s, c: '' }; pinta(); scrollTo(0, 0) }, fsec(b) { filtro.s = b.dataset.s; pinta() },
+  versec(b) { vista = 'movimientos'; filtro = { q: '', s: b.dataset.s, c: b.dataset.n || '' }; pinta(); scrollTo(0, 0) }, vsec(b) { sec = b.dataset.s; pinta() }, ingreso() { abrir({ t: 'ingreso' }) }, fsec(b) { filtro.s = b.dataset.s; pinta() },
   editar(b) { abrir({ ...D.movs.find(m => m.id === b.dataset.id) }, 'editar') },
   duplicar() { const { id, cr, ed, modo, ...m } = F; abrir({ ...m, f: hoy() }, 'duplicar'); $('#ftit').textContent = 'Duplicar: revisá y guardá' },
   borrar() { const v = D.movs.find(m => m.id === F.id); D.movs = D.movs.filter(m => m !== v); guardar(); cerrar(); toast('Eliminado', () => D.movs.push(v)) },

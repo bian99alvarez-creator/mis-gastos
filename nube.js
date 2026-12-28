@@ -47,10 +47,11 @@ function tusDatos() {
   <button data-a="excel" data-mes="${mes}">Excel de ${mesLindo(mes)}</button><button data-a="excel">Excel completo</button><button data-a="copia">Copia de seguridad</button></div>
   <label class="rot chico" for="resta">Recuperar desde una copia</label><input type="file" id="resta" accept=".json,application/json"><p><button class="link" data-a="salir">Cerrar sesión</button></p><div style="height:24px"></div>`;
 }
+let dibujado = false;
 puerta('<p>Abriendo…</p>');
 Guardado.iniciar({
   sesion(u) { if (!u) { if (F) cerrar(); D.movs = []; formEntrar() } else puerta('<p>Trayendo tus gastos…</p>') },
-  datos(x) { const igual = canon([...D.movs].sort((a, b) => a.id < b.id ? -1 : 1)) === canon([...x.movs].sort((a, b) => a.id < b.id ? -1 : 1)) && canon(D.cfg) === canon(x.cfg); D.movs = x.movs; D.cfg = x.cfg; puerta(''); if (!igual) F ? ficha() : pinta() },
+  datos(x) { const igual = canon([...D.movs].sort((a, b) => a.id < b.id ? -1 : 1)) === canon([...x.movs].sort((a, b) => a.id < b.id ? -1 : 1)) && canon(D.cfg) === canon(x.cfg); D.movs = x.movs; D.cfg = x.cfg; puerta(''); if (!igual || !dibujado) { dibujado = true; F ? ficha() : pinta() } },
   estado(s) { barra(!navigator.onLine ? 'Sin conexión. Podés cargar igual: se sincroniza cuando vuelva.' : '') },
   error(e) { console.error(e); toast(e.code === 'permission-denied' ? 'Tu cuenta no tiene permiso para guardar. Avisale a Claude.' : 'No se pudo guardar: ' + (e.code || e.message)) }
 });
